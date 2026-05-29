@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Watch Together</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg0: #0a0a0c;
+            --bg1: #111115;
+            --bg2: #18181e;
+            --bg3: #202028;
+            --border: rgba(255,255,255,0.07);
+            --border-hover: rgba(255,255,255,0.14);
+            --accent: #7c6aff;
+            --accent-dim: rgba(124,106,255,0.15);
+            --accent-glow: rgba(124,106,255,0.35);
+            --text-primary: #eeeef2;
+            --text-secondary: #7a7a8a;
+            --text-muted: #44444f;
+            --green: #3ddc84;
+            --red: #ff5f5f;
+            --font-ui: 'Syne', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background: var(--bg0);
+            color: var(--text-primary);
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== LOBBY ===== */
+        .lobby {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            gap: 32px;
+        }
+
+        .lobby-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .lobby-icon {
+            width: 52px;
+            height: 52px;
+            background: var(--accent);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 32px var(--accent-glow);
+        }
+
+        .lobby-icon svg { width: 26px; height: 26px; }
+
+        .lobby-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .lobby-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .lobby-actions {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 13px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: var(--font-ui);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.15s;
+            box-shadow: 0 0 20px var(--accent-glow);
+            letter-spacing: 0.01em;
+        }
+
+        .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); opacity: 1; }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .join-wrap {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .text-input {
+            flex: 1;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            letter-spacing: 0.05em;
+        }
+
+        .text-input::placeholder { color: var(--text-muted); letter-spacing: 0; font-family: var(--font-ui); }
+
+        .text-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .btn-secondary {
+            padding: 11px 16px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-hover);
+            background: var(--bg3);
+        }
+
+        .lobby-error {
+            font-size: 12px;
+            color: var(--red);
+            text-align: center;
+            min-height: 16px;
+            font-family: var(--font-mono);
+        }
+
+        /* ===== CHAT (скрыт по умолчанию) ===== */
+        .chat-screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-screen.active {
+            display: flex;
+        }
+
+        /* Header */
+        .header {
+            padding: 14px 16px 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg1);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .logo svg { width: 14px; height: 14px; }
+
+        .header-info { flex: 1; min-width: 0; }
+
+        .room-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 600;
+        }
+
+        .room-id-display {
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: color 0.15s;
+            letter-spacing: 0.04em;
+        }
+
+        .room-id-display:hover { color: var(--accent); }
+        .room-id-display:hover::after { content: ' 📋'; font-size: 10px; }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-dot.disconnected {
+            background: var(--red);
+            box-shadow: 0 0 6px var(--red);
+            animation: none;
+        }
+
+        .leave-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 11px;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .leave-btn:hover { border-color: var(--red); color: var(--red); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Members bar */
+        .members-bar {
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg1);
+            flex-shrink: 0;
+        }
+
+        .members-avatars { display: flex; align-items: center; }
+
+        .member-avatar {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 1.5px solid var(--bg1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            margin-left: -5px;
+            flex-shrink: 0;
+            color: #fff;
+        }
+
+        .member-avatar:first-child { margin-left: 0; }
+
+        .members-count {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-left: 8px;
+        }
+
+        .sync-badge {
+            margin-left: auto;
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--accent);
+            background: var(--accent-dim);
+            border: 1px solid rgba(124,106,255,0.3);
+            padding: 2px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.04em;
+        }
+
+        /* Chat */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            background: var(--bg0);
+        }
+
+        .chat-area::-webkit-scrollbar { width: 3px; }
+        .chat-area::-webkit-scrollbar-track { background: transparent; }
+        .chat-area::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
+
+        .msg {
+            display: flex;
+            flex-direction: column;
+            padding: 5px 0;
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin-bottom: 2px;
+        }
+
+        .msg-author {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .author-you { color: var(--accent); }
+        .author-other { color: #ff6a9c; }
+        .author-system { color: var(--text-muted); }
+
+        .msg-time {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        .msg-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .msg-text.system-text {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .event-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            align-self: center;
+            margin: 5px 0;
+        }
+
+        .event-pill-icon {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .pill-play { background: rgba(61,220,132,0.2); }
+        .pill-pause { background: rgba(255,95,95,0.2); }
+        .pill-seek { background: rgba(124,106,255,0.2); }
+
+        .event-pill-text {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        /* Input */
+        .input-area {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            background: var(--bg1);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .input-wrap {
+            flex: 1;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-wrap:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .chat-input {
+            background: none;
+            border: none;
+            outline: none;
+            width: 100%;
+            font-family: var(--font-ui);
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .chat-input::placeholder { color: var(--text-muted); }
+
+        .send-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--accent);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: opacity 0.15s, transform 0.15s;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+        .send-btn:active { transform: scale(0.97); }
+        .send-btn svg { width: 16px; height: 16px; }
+    </style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div class="lobby" id="lobby">
+    <div class="lobby-logo">
+        <div class="lobby-icon">
+            <svg viewBox="0 0 26 26" fill="none">
+                <circle cx="13" cy="13" r="10" stroke="white" stroke-width="2"/>
+                <polygon points="10,8 20,13 10,18" fill="white"/>
+            </svg>
+        </div>
+        <div class="lobby-title">Watch Together</div>
+        <div class="lobby-subtitle">Смотрите видео синхронно<br>с другими людьми</div>
+    </div>
+
+    <div class="lobby-actions">
+        <button class="btn-primary" id="create-btn">Создать комнату</button>
+        <div class="divider">или войти по ID</div>
+        <div class="join-wrap">
+            <input class="text-input" id="room-input" type="text" placeholder="ID комнаты" maxlength="16" spellcheck="false">
+            <button class="btn-secondary" id="join-btn">Войти</button>
+        </div>
+        <div class="lobby-error" id="lobby-error"></div>
+    </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="chat-screen" id="chat-screen">
+
+    <div class="header">
+        <div class="logo">
+            <svg viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="6" stroke="white" stroke-width="1.5"/>
+                <polygon points="6.5,5.5 11.5,8 6.5,10.5" fill="white"/>
+            </svg>
+        </div>
+        <div class="header-info">
+            <div class="room-label">комната</div>
+            <div class="room-id-display" id="room-id-display" title="Нажми чтобы скопировать"></div>
+        </div>
+        <div class="header-right">
+            <div class="status-dot disconnected" id="status-dot"></div>
+            <button class="leave-btn" id="leave-btn">выйти</button>
+        </div>
+    </div>
+
+    <div class="members-bar">
+        <div class="members-avatars" id="members-avatars"></div>
+        <span class="members-count" id="members-count">0 участников</span>
+        <span class="sync-badge">SYNC</span>
+    </div>
+
+    <div class="chat-area" id="chat"></div>
+
+    <div class="input-area">
+        <div class="input-wrap">
+            <input class="chat-input" id="message-input" type="text" placeholder="Напишите сообщение...">
+        </div>
+        <button class="send-btn" id="send-btn">
+            <svg viewBox="0 0 16 16" fill="none">
+                <path d="M2 8L14 2L9 14L7.5 9.5L2 8Z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+
+</div>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>
